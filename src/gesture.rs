@@ -31,6 +31,7 @@ pub fn dist(a: xr::Vector3f, b: xr::Vector3f) -> f32 {
     ((a.x - b.x).powi(2) + (a.y - b.y).powi(2) + (a.z - b.z).powi(2)).sqrt()
 }
 
+// 指が伸びているかの判定
 fn extended(
     j: &xr::HandJointLocations,
     prox: xr::HandJoint,
@@ -42,6 +43,7 @@ fn extended(
     dist(w, p(tip)) / dist(w, p(prox)) > ratio
 }
 
+// 人差し指、中指、薬指、小指が伸びているかをそれぞれ判定して、ポーズを割当
 pub fn detect(j: &xr::HandJointLocations, ratio: f32) -> Option<Gesture> {
     use xr::HandJoint as H;
     let index = extended(j, H::INDEX_PROXIMAL, H::INDEX_TIP, ratio);

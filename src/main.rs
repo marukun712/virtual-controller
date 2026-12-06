@@ -1,6 +1,7 @@
 use openxr as xr;
 use std::net::UdpSocket;
 use std::time::{Duration, Instant};
+mod clap;
 mod config;
 mod gesture;
 mod osc;
@@ -12,22 +13,7 @@ struct Hands {
     right: Option<Gesture>,
 }
 
-fn clap(left: Option<xr::Vector3f>, right: Option<xr::Vector3f>, armed: &mut bool) -> bool {
-    match (left, right) {
-        (Some(left), Some(right)) => {
-            let distance = gesture::dist(left, right);
-            if distance >= config::CLAP_RESET_DISTANCE {
-                *armed = true;
-            } else if distance <= config::CLAP_DISTANCE && *armed {
-                *armed = false;
-                return true;
-            }
-        }
-        _ => *armed = false,
-    }
-    false
-}
-
+// ポーズホールドの処理
 fn gesture_toggle(
     hands: &Hands,
     gesture: Gesture,
@@ -122,6 +108,7 @@ fn main() -> anyhow::Result<()> {
     let mut running = false;
 
     let sock = UdpSocket::bind("127.0.0.1:0")?;
+
     let mut was = Hands {
         left: None,
         right: None,
@@ -160,6 +147,8 @@ fn main() -> anyhow::Result<()> {
 
         let left_joints = space.locate_hand_joints(&left, t)?;
         let right_joints = space.locate_hand_joints(&right, t)?;
+
+        // 指の伸び具合からジェスチャーを判定
         let detected = Hands {
             left: left_joints
                 .as_ref()
@@ -170,16 +159,18 @@ fn main() -> anyhow::Result<()> {
         };
 
         let toggle = match config::TOGGLE_METHOD {
+            // clapは手のひらどうしの距離で比較
             config::ToggleMethod::Clap => {
                 let palm = |j: &xr::HandJointLocations| {
                     j[xr::HandJoint::PALM.into_raw() as usize].pose.position
                 };
-                clap(
+                clap::detect_clap(
                     left_joints.as_ref().map(palm),
                     right_joints.as_ref().map(palm),
                     &mut clap_armed,
                 )
             }
+            // ジェスチャーの場合はホールド判定
             config::ToggleMethod::Gesture(gesture) => gesture_toggle(
                 &detected,
                 gesture,
@@ -188,6 +179,7 @@ fn main() -> anyhow::Result<()> {
                 Instant::now(),
             ),
         };
+
         if toggle {
             enabled = !enabled;
             println!("enabled: {}", enabled);
