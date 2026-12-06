@@ -95,7 +95,7 @@ fn main() -> anyhow::Result<()> {
 
     let instance = entry.create_instance(
         &xr::ApplicationInfo {
-            application_name: "virtual-contoller",
+            application_name: "virtual-controller",
             application_version: 1,
             engine_name: "",
             engine_version: 0,
